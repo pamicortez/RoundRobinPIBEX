@@ -1,0 +1,11 @@
+# Dados de estudantes (LGPD): nunca versionar planilhas
+*.xlsx
+*.xls
+*.csv
+# Arquivos gerados pelo site/montar*.py
+site/pylib.json
+site/index.html
+site/pibex_bolsas.html
+wheels/
+myenv/
+__pycache__/

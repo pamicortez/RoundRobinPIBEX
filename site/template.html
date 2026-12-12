@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Distribuição de Bolsas PIBEX</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* VOICE work: ferramenta administrativa do CIBEX, sóbria e exata
+   IDEA o balcão de protocolo: entra a planilha do SISTEX, sai a planilha conferida pelo edital
+   PICTURE a própria ferramenta (área de envio + parâmetros) e, depois, o quadro de resultado com os números e as vagas
+   COLOUR faixa azul-céu #4fb3e8, branco, tinta #10223a, laranja #ff7a1a só para o que mudou em relação ao SISTEX
+   TYPE Outfit 600 + Inter
+   LAYOUT faixa azul com título; cartão da ferramenta sobreposto (envio à esquerda, parâmetros à direita); resultado e regras abaixo. No celular tudo em uma coluna */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1726);--ink:light-dark(#10223a,#e8f0f8);--soft:light-dark(#4a5d75,#a9b9cc);--sky:light-dark(#4fb3e8,#1c4f73);--skyink:light-dark(#10223a,#f2f8fd);--card:light-dark(#ffffff,#112236);--line:light-dark(#d6e2ee,#24384f);--tint:light-dark(#eef7fd,#0f2133);--orange:#ff7a1a;--orangeink:light-dark(#b34d00,#ffa463);--ok:light-dark(#1d7a4a,#5fd39a)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;font-weight:600;letter-spacing:-.02em;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,48px);text-wrap:balance;max-width:16ch}
+h2{font-size:26px;margin-bottom:14px}
+h3{font-size:18px;margin-bottom:8px}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--sky);color:var(--skyink);padding-bottom:110px}
+.top .wrap{display:flex;flex-wrap:wrap;gap:24px 48px;justify-content:space-between;align-items:flex-end}
+.lead{font-size:17px;max-width:58ch;margin:14px 0 0}
+.facts{display:flex;flex-wrap:wrap;gap:10px}
+.fact{background:color-mix(in srgb,var(--skyink) 10%,transparent);border:1px solid color-mix(in srgb,var(--skyink) 25%,transparent);border-radius:10px;padding:8px 14px;font-size:14px;white-space:nowrap}
+.fact b{font-family:Outfit,sans-serif;font-size:20px;margin-right:6px}
+.tool{margin-top:-90px;padding-top:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 10px 30px rgba(16,34,58,.10);padding:clamp(18px,3vw,32px)}
+.grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:28px}
+.drops{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15em),1fr));gap:14px}
+.slot{position:relative}
+.limpar{position:absolute;top:8px;right:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;font-size:13px;padding:3px 10px;cursor:pointer}
+.drop .qual{font-size:13px;font-weight:600;letter-spacing:.02em;text-transform:uppercase;color:var(--soft)}
+.edital{border-top:1px solid var(--line);padding-top:24px;margin-top:24px}
+.edital:first-child{border-top:0;padding-top:0;margin-top:0}
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;min-height:200px;border:2px dashed var(--sky);border-radius:14px;background:var(--tint);padding:24px;cursor:pointer;transition:background .15s,border-color .15s}
+.drop:hover,.drop.over{background:color-mix(in srgb,var(--sky) 18%,var(--tint))}
+.drop:focus-within{outline:3px solid var(--orange);outline-offset:2px}
+.drop svg{width:64px;height:64px}
+.drop strong{font-family:Outfit,sans-serif;font-size:20px}
+.drop small{color:var(--soft);font-size:14px}
+.drop.has strong{color:var(--ok)}
+.drop input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
+.params{display:flex;flex-direction:column;gap:16px}
+label{display:block;font-weight:600;font-size:15px;margin-bottom:6px}
+.hint{color:var(--soft);font-size:13px;margin-top:4px}
+input[type=number]{width:100%;font:16px Inter,sans-serif;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+input[type=number]:focus{outline:3px solid var(--sky);outline-offset:1px}
+button{font:600 16px Inter,sans-serif;min-height:48px;padding:12px 22px;border-radius:12px;border:0;cursor:pointer}
+.primary{background:var(--ink);color:var(--bg)}
+.primary:disabled{opacity:.45;cursor:not-allowed}
+.primary:not(:disabled):hover{filter:brightness(1.15)}
+.dl{background:var(--orange);color:#10223a}
+.dl:hover{filter:brightness(1.05)}
+button:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+.status{margin-top:14px;font-size:15px;color:var(--soft);min-height:24px}
+.status.erro{color:var(--orangeink);font-weight:600}
+.steps{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:6px;font-size:14px}
+.steps li{display:flex;gap:8px;align-items:center;color:var(--soft)}
+.steps li::before{content:"";width:12px;height:12px;border-radius:50%;border:2px solid var(--line);flex:none}
+.steps li.now{color:var(--ink);font-weight:600}
+.steps li.now::before{border-color:var(--sky);border-top-color:transparent;animation:gira .8s linear infinite}
+.steps li.done{color:var(--ink)}
+.steps li.done::before{background:var(--ok);border-color:var(--ok)}
+@keyframes gira{to{transform:rotate(360deg)}}
+.empty{border:1px dashed var(--line);border-radius:14px;padding:28px;color:var(--soft);text-align:center}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:12px;margin-bottom:24px}
+.fig{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--card)}
+.fig b{display:block;font-family:Outfit,sans-serif;font-size:clamp(30px,4vw,42px);line-height:1.1;font-variant-numeric:tabular-nums}
+.fig span{font-size:14px;color:var(--soft)}
+.fig.alerta{border-color:var(--orange);background:color-mix(in srgb,var(--orange) 10%,var(--card))}
+.fig.alerta b{color:var(--orangeink)}
+.res{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;margin-bottom:24px}
+.bar{display:grid;grid-template-columns:minmax(0,12em) minmax(0,1fr) max-content;gap:10px;align-items:center;font-size:14px;margin-bottom:10px}
+.bar .t{height:14px;border-radius:7px;background:var(--tint);overflow:hidden}
+.bar .t i{display:block;height:100%;background:var(--sky)}
+.bar .v{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--soft)}
+.avisos{margin:0;padding-left:18px;font-size:14px}
+.avisos li{margin-bottom:6px}
+.acao{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-bottom:24px}
+.acao p{margin:0;font-size:14px;color:var(--soft);max-width:60ch}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:12px;max-height:520px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{position:sticky;top:0;background:var(--tint);font-weight:600;white-space:nowrap}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:13px;white-space:nowrap;border:1px solid var(--line)}
+.pill.h{background:color-mix(in srgb,var(--ok) 14%,transparent);border-color:color-mix(in srgb,var(--ok) 40%,transparent)}
+.regras{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22em),1fr));gap:12px 32px;margin:0;padding:0;list-style:none}
+.regras li{border-top:1px solid var(--line);padding-top:10px;font-size:15px}
+.regras b{display:block;font-family:Outfit,sans-serif;font-size:17px;margin-bottom:2px}
+.rodape{font-size:14px;color:var(--soft);border-top:1px solid var(--line)}
+.oculto{display:none}
+@media(max-width:760px){.grid,.res{grid-template-columns:minmax(0,1fr)}.top{padding-bottom:100px}}
+@media(max-width:600px){.bar{grid-template-columns:minmax(0,1fr) max-content}.bar .t{grid-column:1/-1;grid-row:2}th,td{padding:6px 6px}}
+@media(prefers-reduced-motion:reduce){.steps li.now::before{animation:none}.drop{transition:none}}
+</style>
+</head>
+<body>
+<header class="band top">
+  <div class="wrap">
+    <div>
+      <h1>Distribuição de bolsas PIBEX</h1>
+      <p class="lead">Envie a planilha do SISTEX do edital geral (01/2026), do edital específico (02/2026) ou as duas, e receba as planilhas corrigidas pelas regras dos editais, com as linhas alteradas destacadas em vermelho e a aba de consolidação.</p>
+    </div>
+    <div class="facts" aria-label="Regras principais">
+      <span class="fact"><b>50%</b>ações afirmativas</span>
+      <span class="fact"><b>4</b>por orientador</span>
+      <span class="fact"><b>6 / 4</b>por Programa / Projeto (geral)</span>
+      <span class="fact"><b>10</b>por Programa (específico)</span>
+    </div>
+  </div>
+</header>
+
+<main>
+<section class="band tool">
+  <div class="wrap card">
+    <div class="grid">
+      <div>
+        <div class="drops">
+        <div class="slot">
+          <label class="drop" id="dropGeral" for="arquivoGeral">
+            <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="12" y="6" width="36" height="46" rx="4" fill="var(--card)" stroke="var(--sky)" stroke-width="3"/><path d="M20 20h20M20 28h20M20 36h12" stroke="var(--sky)" stroke-width="3" stroke-linecap="round"/><circle cx="46" cy="46" r="13" fill="var(--orange)"/><path d="M46 52V40m-5 5 5-5 5 5" stroke="#10223a" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="qual">Edital geral</span>
+            <strong id="dropTituloGeral">Arraste a planilha aqui</strong>
+            <small id="dropInfoGeral">ou clique para escolher (.xlsx ou .csv) · opcional</small>
+            <input type="file" id="arquivoGeral" accept=".xlsx,.xls,.csv">
+          </label>
+          <button type="button" class="limpar oculto" id="limparGeral" aria-label="Remover a planilha do edital geral">remover</button>
+        </div>
+        <div class="slot">
+          <label class="drop" id="dropEsp" for="arquivoEsp">
+            <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="12" y="6" width="36" height="46" rx="4" fill="var(--card)" stroke="var(--sky)" stroke-width="3"/><path d="M20 20h20M20 28h20M20 36h12" stroke="var(--sky)" stroke-width="3" stroke-linecap="round"/><circle cx="46" cy="46" r="13" fill="var(--orange)"/><path d="M46 52V40m-5 5 5-5 5 5" stroke="#10223a" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="qual">Edital específico</span>
+            <strong id="dropTituloEsp">Arraste a planilha aqui</strong>
+            <small id="dropInfoEsp">ou clique para escolher (.xlsx ou .csv) · opcional</small>
+            <input type="file" id="arquivoEsp" accept=".xlsx,.xls,.csv">
+          </label>
+          <button type="button" class="limpar oculto" id="limparEsp" aria-label="Remover a planilha do edital específico">remover</button>
+        </div>
+        </div>
+      </div>
+      <div class="params">
+        <div>
+          <label for="n2">Bolsas do edital geral</label>
+          <input type="number" id="n2" min="0" step="1" value="320">
+          <div class="hint">Edital PIBEX 01/2026 Geral: 320 bolsas.</div>
+        </div>
+        <div>
+          <label for="n1">Bolsas do edital específico</label>
+          <input type="number" id="n1" min="0" step="1" value="50">
+          <div class="hint">Edital PIBEX 02/2026 Programas Específicos: 50 bolsas. As que sobrarem vão para o edital geral.</div>
+        </div>
+        <button class="primary" id="processar" disabled>Gerar planilhas corrigidas</button>
+      </div>
+    </div>
+    <div class="status" id="status" role="status" aria-live="polite">Envie uma ou as duas planilhas. Com as duas, o edital específico é distribuído primeiro e as bolsas que sobrarem vão para o edital geral. O processamento acontece no seu navegador: o arquivo não é enviado para nenhum servidor.</div>
+    <ol class="steps oculto" id="steps">
+      <li id="s1">Carregar o Python no navegador (cerca de 15 MB, só na primeira vez)</li>
+      <li id="s2">Carregar as bibliotecas de planilha (pandas e openpyxl)</li>
+      <li id="s3">Aplicar as regras do edital e distribuir as bolsas</li>
+      <li id="s4">Montar as planilhas corrigidas</li>
+    </ol>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap">
+    <h2>Resultado</h2>
+    <div class="empty" id="vazio">O resumo da distribuição e os botões para baixar as planilhas corrigidas aparecem aqui depois do processamento.</div>
+    <div class="oculto" id="resultado">
+      <div id="editais"></div>
+      <div class="edital">
+        <h3>Avisos para o CIBEX</h3>
+        <ul class="avisos" id="avisos"></ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Regras aplicadas</h2>
+    <ul class="regras">
+      <li><b>Eliminação</b>Nota Final do pedido de bolsa menor que 7,0, ou média do Plano de Trabalho menor que 28 (média de 2 ou 3 avaliações, com 1 casa decimal: 27,95 conta como 28,0).</li>
+      <li><b>Classificação</b>Pela coluna "Nota Final do pedido de bolsa". Desempate pelo item 10.3: Plano de Trabalho (média com 2 casas), Currículo Docente e Currículo Discente (valor de Av3, se houver).</li>
+      <li><b>Edital específico</b>Distribuído primeiro, com até 10 bolsas por Programa: pela classificação. Se faltar cotista para completar a reserva porque o Programa encheu, o cotista mais bem classificado entra no lugar do candidato de menor nota da ampla no mesmo Programa, só o necessário. A reserva de 50% para ações afirmativas vale para o edital todo (item 2.1.2, Errata 05: 17 negros(as), 5 não negros(as) e 3 indígenas, quilombolas, ciganos(as), trans e PcD). As bolsas que sobrarem vão para o edital geral (item 2.7.2).</li>
+      <li><b>Rodadas (edital geral)</b>1ª: uma bolsa por Programa/Projeto. 2ª: segunda bolsa para Programas. 3ª em diante: classificação geral.</li>
+      <li><b>Limites</b>Até 4 bolsas por orientador em cada edital (os editais são independentes), 6 por Programa e 4 por Projeto no edital geral. Atingido um limite, o candidato fica em cadastro reserva.</li>
+      <li><b>Ações afirmativas</b>50% das bolsas: 70% negros(as), 20% não negros(as) de escola pública, 10% indígenas, quilombolas, ciganos(as), pessoas trans e PcD. O cotista ocupa primeiro a vaga reservada.</li>
+      <li><b>Sobra de vagas reservadas</b>Vai primeiro para os outros subgrupos de cota e depois para a ampla; a distribuição recomeça do zero com as vagas ajustadas.</li>
+      <li><b>Empate total</b>Se o empate em todos os critérios decidir uma vaga, a justificativa traz "empate não resolvido pelo item 10.3 – decisão do CIBEX".</li>
+      <li><b>Saída</b>"Status corrigido": Habilitado (recebeu bolsa), Cadastro Reserva (aprovado, sem bolsa) ou Não Aprovado (eliminado). Nenhuma coluna original é alterada. "Status corrigido" fica ao lado do status do SISTEX e as linhas diferentes ficam em vermelho.</li>
+    </ul>
+  </div>
+</section>
+</main>
+
+<footer class="band rodape">
+  <div class="wrap">Script RoundRobin PIBEX, de Profa. Dra. Pamela Michele Candida Cortez (UEFS), versão 2.2, adaptada aos Editais PIBEX 01/2026 Geral e 02/2026 Programas Específicos. A planilha é processada no seu navegador e não é enviada para nenhum servidor.</div>
+</footer>
+
+<script type="text/plain" id="py">__PY_SOURCE__</script>
+<script type="application/json" id="pylib">__PYLIB__</script>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = n => Number(n).toLocaleString("pt-BR");
+const arquivos = {Geral: null, Esp: null}; // planilha do edital geral e do edital específico (uma ou as duas)
+let saidas = [], pyodide = null, downloads = null;
+
+// openpyxl e et_xmlfile não vêm no Pyodide: o código-fonte (Python puro) é publicado junto com a página em pylib.json
+const INSTALA = `
+import json, os, site, importlib
+destino = site.getsitepackages()[0]
+for nome, fonte in json.loads(LIBS_JSON).items():
+    caminho = os.path.join(destino, nome)
+    os.makedirs(os.path.dirname(caminho), exist_ok=True)
+    with open(caminho, "w", encoding="utf-8") as f:
+        f.write(fonte)
+importlib.invalidate_caches()
+`;
+
+const SUMARIO = `
+import pandas as pd, json, os
+chave = lambda c: " ".join(str(c).split()).lower()
+editais = []
+for arq, tipo in (("resultado_edital_especifico_corrigido.xlsx", "Esp"), ("resultado_edital_geral_corrigido.xlsx", "Geral")):
+    if not os.path.exists(arq):
+        continue
+    r = pd.read_excel(arq, sheet_name="Resultado")
+    c = pd.read_excel(arq, sheet_name="Consolidação", header=None)
+    j = r["Justificativa da classificação"].astype(str)
+    st = next((x for x in r.columns if chave(x) in ("status proposto do aluno", "status")), None)
+    nf = next((x for x in r.columns if chave(x) == "nota final do pedido de bolsa"), "")
+    sx = r[st].fillna("").astype(str).str.strip().str.lower() if st else None
+    if st is None:
+        dif = r.iloc[0:0]
+    elif (sx == "cadastro reserva").any(): # a planilha já separa o cadastro reserva: compara as três situações
+        dif = r[r["Status corrigido"] != sx.map(lambda v: "Habilitado" if v == "habilitado" else ("Cadastro Reserva" if v == "cadastro reserva" else "Não Aprovado"))]
+    else:
+        dif = r[(r["Status corrigido"] == "Habilitado") != (sx == "habilitado")]
+    hab = r[r["Status corrigido"] == "Habilitado"]
+    cessao = c[c[0].astype(str).str.contains("cedidas", na=False)]
+    def linha(x):
+        return [x.get("Ordem", ""), x.get("Nome do(a) Discente", ""), x.get("Programa/Projeto/Curso", ""),
+                x.get(nf, ""), x.get(st, ""), x["Status corrigido"], x["Justificativa da classificação"]]
+    editais.append({"arquivo": arq, "tipo": tipo, "edital": str(r["Edital"].iloc[0]) if len(r) else "",
+      "total": len(r), "habilitados": len(hab), "reserva": int((~j.str.startswith("Convocado") & ~j.str.startswith("Eliminado")).sum()),
+      "eliminados": int(j.str.startswith("Eliminado").sum()), "diferentes": len(dif), "temStatus": st is not None,
+      "empates": int(j.str.contains("empate não resolvido").sum()), "vagas": hab["Vaga ocupada"].value_counts().to_dict(),
+      "programas": hab.groupby("Programa/Projeto/Curso").size().to_dict() if tipo == "Esp" and "Programa/Projeto/Curso" in hab else {},
+      "cessao": int(cessao.iloc[0, 1]) if len(cessao) else 0,
+      "linhas": [linha({k: (None if pd.isna(v) else v) for k, v in x.items()}) for _, x in dif.iterrows()]})
+json.dumps(editais, default=str)
+`;
+
+function escolher(k, f){
+  if(!f) return;
+  if(!/\.(xlsx|xls|csv)$/i.test(f.name)){ status("Use um arquivo .xlsx ou .csv exportado do SISTEX.", true); return; }
+  arquivos[k] = f;
+  $("drop"+k).classList.add("has");
+  $("dropTitulo"+k).textContent = f.name;
+  $("dropInfo"+k).textContent = (f.size/1024).toLocaleString("pt-BR",{maximumFractionDigits:0}) + " KB · clique para trocar";
+  $("limpar"+k).classList.remove("oculto");
+  $("processar").disabled = false;
+  status(arquivos.Geral && arquivos.Esp ? "As duas planilhas estão prontas. O edital específico será distribuído primeiro; as bolsas que sobrarem vão para o edital geral."
+                                        : "Planilha pronta. Você pode enviar também a do outro edital, ou clicar em Gerar planilhas corrigidas.");
+}
+function limpar(k){
+  arquivos[k] = null;
+  $("arquivo"+k).value = "";
+  $("drop"+k).classList.remove("has");
+  $("dropTitulo"+k).textContent = "Arraste a planilha aqui";
+  $("dropInfo"+k).textContent = "ou clique para escolher (.xlsx ou .csv) · opcional";
+  $("limpar"+k).classList.add("oculto");
+  $("processar").disabled = !(arquivos.Geral || arquivos.Esp);
+}
+function status(t, erro){ $("status").textContent = t; $("status").classList.toggle("erro", !!erro); }
+function etapa(n){ $("steps").classList.remove("oculto"); for(let i=1;i<=4;i++){ $("s"+i).className = i<n ? "done" : i===n ? "now" : ""; } }
+const pausa = () => new Promise(r => setTimeout(r, 30));
+
+for(const k of ["Geral", "Esp"]){
+  $("arquivo"+k).addEventListener("change", e => escolher(k, e.target.files[0]));
+  $("limpar"+k).addEventListener("click", () => limpar(k));
+  const drop = $("drop"+k);
+  ["dragenter","dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+  ["dragleave","drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+  drop.addEventListener("drop", e => escolher(k, e.dataTransfer.files[0]));
+}
+
+$("processar").addEventListener("click", async () => {
+  const n1 = parseInt($("n1").value, 10), n2 = parseInt($("n2").value, 10);
+  if(!(n1 >= 0) || !(n2 >= 0)){ status("Informe números inteiros de bolsas.", true); return; }
+  const enviados = ["Geral", "Esp"].filter(k => arquivos[k]);
+  if(!enviados.length){ status("Envie ao menos uma planilha.", true); return; }
+  $("processar").disabled = true;
+  const log = [];
+  try{
+    if(!pyodide){
+      etapa(1); status("Preparando o ambiente…"); await pausa();
+      if(typeof loadPyodide !== "function") throw new Error("Não foi possível carregar o Python no navegador. Verifique a conexão e recarregue a página.");
+      pyodide = await loadPyodide({indexURL: "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/"});
+      etapa(2); await pausa();
+      await pyodide.loadPackage(["pandas"]);
+      // versão em arquivo único: a biblioteca vem embutida; versão publicada no Claude: vem do arquivo pylib.json
+      let libs = $("pylib").textContent.trim();
+      if(!libs){
+        const resp = await fetch("pylib.json");
+        if(!resp.ok) throw new Error("Não foi possível carregar a biblioteca de planilhas (pylib.json). Recarregue a página.");
+        libs = await resp.text();
+      }
+      pyodide.globals.set("LIBS_JSON", libs);
+      pyodide.runPython(INSTALA);
+    }
+    etapa(3); status("Distribuindo as bolsas…"); await pausa();
+    try{ pyodide.FS.mkdir("/trabalho"); }catch(e){}
+    pyodide.FS.chdir("/trabalho");
+    for(const nome of pyodide.FS.readdir(".")) if(nome !== "." && nome !== "..") pyodide.FS.unlink(nome); // limpa a execução anterior
+    const entradas = [];
+    for(const k of enviados){
+      const nome = "entrada" + k + (arquivos[k].name.toLowerCase().endsWith(".csv") ? ".csv" : ".xlsx");
+      pyodide.FS.writeFile(nome, new Uint8Array(await arquivos[k].arrayBuffer()));
+      entradas.push(nome);
+    }
+    pyodide.setStdout({batched: t => log.push(t)});
+    pyodide.setStderr({batched: t => log.push(t)});
+    pyodide.globals.set("ARGS", ["roundrobin.py", ...entradas, String(n1), String(n2)]);
+    try{
+      pyodide.runPython("import sys, warnings; warnings.filterwarnings(\"ignore\", category=DeprecationWarning); sys.argv = list(ARGS)\n" + $("py").textContent);
+    }catch(e){
+      const msg = String(e.message || e).trim().split("\n").filter(Boolean).pop();
+      const erro = log.filter(l => l.startsWith("ERRO")).pop();
+      throw new Error("A planilha não pôde ser processada: " + (erro || msg) + ". Confira se é a planilha de resultado do SISTEX, com as colunas originais.");
+    }
+    etapa(4); await pausa();
+    const r = JSON.parse(pyodide.runPython(SUMARIO));
+    if(!r.length) throw new Error("Nenhuma planilha corrigida foi gerada. Confira se as planilhas são as do SISTEX.");
+    // nome de cada arquivo de saída: nome da planilha enviada + "_corrigido"; se as duas vierem no mesmo arquivo, o nome do edital
+    const origem = r.length === 1 || enviados.length === 2 ? null : arquivos[enviados[0]].name.replace(/\.(xlsx|xls|csv)$/i, "");
+    saidas = r.map(e => {
+      const base = origem ? origem + (e.tipo === "Esp" ? "_especifico" : "_geral")
+                 : (arquivos[e.tipo] || arquivos[enviados[0]]).name.replace(/\.(xlsx|xls|csv)$/i, "");
+      return {nome: base + "_corrigido.xlsx", dados: pyodide.FS.readFile(e.arquivo)};
+    });
+    if(new Set(saidas.map(x => x.nome)).size < saidas.length) saidas.forEach((x, i) => x.nome = x.nome.replace("_corrigido", r[i].tipo === "Esp" ? "_especifico_corrigido" : "_geral_corrigido"));
+    etapa(5);
+    mostrar(r, log);
+    status(saidas.length > 1 ? "Pronto. Baixe as planilhas corrigidas abaixo." : "Pronto. Baixe a planilha corrigida abaixo.");
+    $("resultado").scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start"});
+  }catch(e){
+    status(e.message || String(e), true);
+    $("steps").classList.add("oculto");
+  }finally{
+    $("processar").disabled = !(arquivos.Geral || arquivos.Esp);
+  }
+});
+
+function mostrar(editais, log){
+  $("vazio").classList.add("oculto");
+  $("resultado").classList.remove("oculto");
+  const ordem = ["ampla concorrência","AF - negros(as) de escola pública","AF - não negros(as) de escola pública","AF - indígenas, quilombolas, ciganos(as), pessoas trans e PcD"];
+  const nomes = {"ampla concorrência":"Ampla concorrência","AF - negros(as) de escola pública":"Negros(as)","AF - não negros(as) de escola pública":"Não negros(as)","AF - indígenas, quilombolas, ciganos(as), pessoas trans e PcD":"Indígenas, quilombolas, ciganos(as), trans e PcD"};
+  const barras = (pares) => { const max = Math.max(1, ...pares.map(p => p[1]));
+    return pares.map(([n, v]) => `<div class="bar"><span>${esc(n)}</span><span class="t"><i style="width:${(v/max*100).toFixed(1)}%"></i></span><span class="v">${fmt(v)} bolsas</span></div>`).join(""); };
+  const pill = s => `<span class="pill${String(s).toLowerCase() === "habilitado" ? " h" : ""}">${esc(s)}</span>`;
+  $("editais").innerHTML = editais.map((r, i) => {
+    const esp = r.tipo === "Esp";
+    let figs = [["habilitados","Convocados (Habilitados)"],["reserva","Cadastro reserva"],["eliminados","Não aprovados"]]
+      .map(([k,t]) => `<div class="fig"><b>${fmt(r[k])}</b><span>${t}</span></div>`).join("");
+    if(r.temStatus) figs += `<div class="fig alerta"><b>${fmt(r.diferentes)}</b><span>Status diferente do SISTEX</span></div>`;
+    if(r.cessao) figs += `<div class="fig"><b>${fmt(r.cessao)}</b><span>${esp ? "Bolsas não usadas, cedidas ao edital geral" : "Bolsas recebidas do edital específico"}</span></div>`;
+    const cat = barras(ordem.filter(k => k in r.vagas || k === ordem[0]).map(k => [nomes[k], r.vagas[k] || 0]));
+    const prog = esp ? `<div><h3>Bolsas por Programa</h3>${barras(Object.entries(r.programas))}</div>` : "";
+    const linhas = r.linhas.map(l => `<tr><td class="n">${esc(l[0])}</td><td>${esc(l[1])}</td><td>${esc(l[2])}</td><td class="n">${esc(String(l[3]).replace(".", ","))}</td><td>${pill(l[4])}</td><td>${pill(l[5])}</td><td>${esc(l[6])}</td></tr>`).join("")
+      || `<tr><td colspan="7">Nenhuma diferença em relação ao SISTEX.</td></tr>`;
+    return `<div class="edital">
+      <h3>${esc(r.edital)}</h3>
+      <div class="figs">${figs}</div>
+      <div class="acao"><button class="dl baixar" data-i="${i}">Baixar planilha corrigida (.xlsx)</button>
+        <p>Arquivo: ${esc(saidas[i].nome)}. Aba Resultado (colunas originais intactas, mais Status corrigido, Vaga ocupada, Rodada e Justificativa da classificação) e aba Consolidação.</p></div>
+      <div class="res"><div><h3>Vagas por categoria</h3>${cat}</div>${prog}</div>
+      <h3>${r.temStatus ? `Linhas com status diferente do SISTEX (${fmt(r.diferentes)})` : "A planilha enviada não tem a coluna de status do SISTEX para comparar"}</h3>
+      <div class="scroll"><table><thead><tr><th>Ordem</th><th>Discente</th><th>Programa/Projeto</th><th>Nota</th><th>SISTEX</th><th>Corrigido</th><th>Justificativa</th></tr></thead><tbody>${linhas}</tbody></table></div>
+    </div>`;
+  }).join("");
+  $("editais").querySelectorAll(".baixar").forEach(b => b.addEventListener("click", () => baixar(saidas[+b.dataset.i])));
+
+  const avisos = log.filter(l => /Aten[cç][aã]o|ATENÇÃO|remanejamento|passagem|cedidas/i.test(l));
+  const empates = editais.reduce((t, r) => t + r.empates, 0);
+  if(empates) avisos.unshift(`${empates} candidato(s) com empate não resolvido pelo item 10.3: decisão do CIBEX.`);
+  $("avisos").innerHTML = (avisos.length ? avisos : ["Nenhum aviso: não houve empate decisivo, remanejamento de vagas nem dado divergente."]).map(a => `<li>${esc(a)}</li>`).join("");
+}
+
+async function baixar(arq){
+  if(!arq) return;
+  const saida = arq.dados, nomeSaida = arq.nome;
+  if(!downloads){ // fora do Claude (arquivo aberto no computador, Google Sites, site da UEFS): download normal do navegador
+    const url = URL.createObjectURL(new Blob([saida], {type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
+    const a = document.createElement("a");
+    a.href = url; a.download = nomeSaida; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    status("Planilha baixada: " + nomeSaida + " (veja a pasta de downloads do navegador).");
+    return;
+  }
+  try{
+    await downloads.save({filename: nomeSaida, data: new Blob([saida])});
+    status("Planilha salva: " + nomeSaida);
+  }catch(e){
+    const c = e && e.code;
+    status(c === "declined" ? "Download cancelado. Clique de novo para baixar." :
+           c === "rate_limited" ? "Já há um download em andamento. Aguarde e tente de novo." :
+           c === "host_unavailable" ? "Este aplicativo não salva arquivos. Abra a página no navegador de um computador." :
+           "Não foi possível baixar o arquivo neste visualizador. Abra a página no navegador, em claude.ai.", true);
+  }
+}
+
+window.claude?.use?.("downloads").then(d => { downloads = d; }).catch(() => {});
+}
+</script>
+</body>
+</html>

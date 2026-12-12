@@ -3,6 +3,9 @@ RoundRobin PIBEX – Sistema de Distribuição de Bolsas
 Desenvolvido por Profa. Dra. Pamela Michele Candida Cortez, UEFS-BA (2025)
 Corrigido por Claude Code (2026)
 Contato: pamela@uefs.br
+Versão: 2.2 (dezembro de 2026) - edital específico (PIBEX 02/2026) e envio de uma ou das duas planilhas.
+Versão 2.1 (dezembro de 2026) - aceita também a planilha "Situação pós-recursos" (colunas renomeadas pelo SISTEX).
+Versão 2.0 (dezembro de 2026) - adaptada ao Edital PIBEX 01/2026 Geral. Versão 1.0: editais PIBEX 2025.
 
 Realiza a distribuição de bolsas com base nas regras dos editais PIBEX/UEFS, garantindo as bolsas reservadas para ações afirmativas, considerando o limite de bolsas por orientador e por projeto.
 rodada 1 = 1 por consepe
@@ -16,7 +19,9 @@ b) Maior nota de Currículo Docente: valor de Av3, se houver; senão o valor de 
 c) Maior nota de Currículo Discente: valor de Av3, se houver; senão o valor de Av1/Av2
 
 Instruções de Uso
-O usuário fornece: nome do arquivo (CSV ou XLSX), número de bolsas para o edital específico (n1), número de bolsas para o edital geral (n2)
+O usuário fornece: uma ou duas planilhas (CSV ou XLSX: a do edital geral, a do edital específico ou as duas, em qualquer ordem),
+número de bolsas para o edital específico (n1) e número de bolsas para o edital geral (n2). Com as duas planilhas, o edital
+específico é distribuído primeiro e as bolsas que ele não usar são somadas às do edital geral (item 2.7.2 do edital 02/2026).
 O programa retorna: arquivo "resultado_preliminar_corrigido.xlsx" com a aba "Resultado" (planilha do SISTEX com as colunas
 "Status corrigido", "Vaga ocupada", "Rodada" e "Justificativa da classificação"; linhas com status diferente do SISTEX
 em vermelho) e a aba "Consolidação"; "resultado.csv" com os mesmos dados da aba Resultado; arquivos auxiliares
@@ -27,7 +32,9 @@ cd <nome do diretório onde está o programa e o arquivo de entrada>
 python -m venv myenv
 source myenv/bin/activate
 pip install pandas openpyxl
-python3 roundrobin.py <nome do arquivo> n1 n2
+python3 roundrobin.py <arquivo(s)> n1 n2
+exemplo 2026 (os dois editais): python3 roundrobin.py geral.xlsx especifico.xlsx 50 320
+exemplo 2025: python3 roundrobin.py entrada.csv 50 320
 exemplo 2026 (só edital geral): python3 roundrobin.py Resultado_preliminar.xlsx 0 320
 
 =====================================================================================================
@@ -49,9 +56,22 @@ ALTERAÇÕES PARA O EDITAL PIBEX 01/2026 – GERAL (cada trecho alterado está m
  8. Edital específico opcional (em 2026 só existe o edital geral na planilha).
  9. Inscrição duplicada do mesmo discente: vale apenas a última (itens 2.1.1.1 e 7.8).
 10. Empate em todos os critérios que decidiu uma vaga: "empate não resolvido pelo item 10.3 – decisão do CIBEX".
+12. (v2.2) Edital específico (PIBEX 02/2026): até n1/5 = 10 bolsas por Programa (item 2.6), pela ordem de classificação;
+    se faltar cotista para completar a reserva porque o Programa encheu, o cotista mais bem classificado entra no lugar do
+    candidato de menor nota da ampla no mesmo Programa, só o necessário (função rrEspecifico),
+    com a reserva de 50% para ações afirmativas contada no edital todo (item 2.1.2; Errata 05: 17 negros(as), 5 não
+    negros(as) e 3 indígenas, quilombolas, ciganos(as), trans e PcD, de 25 reservadas). Sobra de vagas reservadas vai
+    para os outros subgrupos e depois para a ampla. Limite de 4 por orientador contado em cada edital (os editais são independentes).
+    Bolsas que sobrarem vão para o edital geral (item 2.7.2). Entrada com uma ou duas planilhas; uma planilha por edital.
+13. (v2.2) "Status corrigido" com três situações: Habilitado (recebeu bolsa), Cadastro Reserva (aprovado, com Nota Final
+    >= 7,0 e Plano >= 28, mas sem bolsa) e Não Aprovado (eliminado).
+11. (v2.1) Nomes de colunas lidos sem diferenciar maiúsculas/minúsculas e com nomes alternativos: a planilha pós-recursos
+    usa "Nota Final do Pedido de Bolsa" e "Status" no lugar de "Nota Final do pedido de bolsa" e "Status Proposto do Aluno".
+    A comparação com o SISTEX considera Habilitado x não Habilitado (o "Status" pós-recursos tem também situações do
+    recurso, como "Reavaliação em andamento", que são listadas como aviso).
 =====================================================================================================
 
-É vedada a reprodução, total ou parcial, com ou sem alterações.
+É vedada a reprodução, total ou parcial, com ou sem alterações, sem a devida citação da fonte.
 '''
 
 import sys
@@ -69,12 +89,20 @@ MAX_PASSAGENS = 10   # NOVO: limite de segurança de recomeços da distribuiçã
 cotas = {"outros": 0.1, "não negro" : 0.2, "negro" : 0.7, "ampla": 0.0} # porcentagens
 
 # NOVO: Programas que têm edital específico e não podem concorrer ao edital geral (item 2.1.1), no formato da coluna CONSEPE
-PROGRAMAS_EDITAL_ESPECIFICO = [52016, 1252021, 482009, 32013, 1372009, 1892011, 131992, 1342019]
+# ALTERADO (v2.2): Programas do edital 02/2026 (item 2.1.1). Os CONSEPE da planilha do edital específico também são incluídos.
+PROGRAMAS_EDITAL_ESPECIFICO = [1252021, 482009, 32013, 1372009, 131992]
+# NOVO (v2.2): vagas reservadas do edital específico fixadas pela Errata 05 do Edital PIBEX 02/2026 (item 2.1.2), para 50 bolsas:
+# 25 reservadas = 17 negros(as), 5 não negros(as) de escola pública e 3 indígenas, quilombolas, ciganos(as), trans e PcD
+VAGAS_AF_ESPECIFICO = {"bolsas": 50, "outros": 3, "não negro": 5, "negro": 17}
 
 # NOVO: nomes das colunas da planilha do SISTEX
-COL_NOTA   = "Nota Final do pedido de bolsa"
+COL_NOTA   = "Nota Final do pedido de bolsa"  # ALTERADO (v2.1): ajustado em colunasSISTEX conforme a planilha
 COL_AA     = "Tipo de Ações Afirmativas SISTEX"
-COL_STATUS = "Status Proposto do Aluno"
+COL_STATUS = "Status Proposto do Aluno"      # ALTERADO (v2.1): ou "Status", na planilha pós-recursos
+# NOVO (v2.1): nomes alternativos aceitos para cada coluna (o primeiro encontrado na planilha é usado)
+NOMES_ALTERNATIVOS = {"COL_NOTA": ["Nota Final do pedido de bolsa"],
+                      "COL_AA": ["Tipo de Ações Afirmativas SISTEX"],
+                      "COL_STATUS": ["Status Proposto do Aluno", "Status"]}
 CLASSIFICACAO = ["_nota", "_plano_desempate", "_docente", "_discente"] # NOVO: colunas internas de classificação (item 10.3)
 EMPATE = "empate não resolvido pelo item 10.3 – decisão do CIBEX"     # NOVO
 
@@ -85,7 +113,7 @@ def grupoAA(valor):
     # NOVO: mapeamento explícito da coluna do SISTEX para os grupos de cotas.
     # Antes era usada regex: "negro" também casava com "Não Negros" e quem não era cotista (célula vazia) caía em "outros".
     v = "" if pd.isna(valor) else str(valor).strip().lower()
-    if v == "" or v in ("não", "nao", "ampla"):
+    if v == "" or v in ("não", "nao") or "ampla" in v: # ALTERADO (v2.2): "Ampla concorrência" também é ampla
         return "ampla"
     if "não negro" in v or "nao negro" in v:
         return "não negro"
@@ -185,12 +213,14 @@ def candidatosAptos(df, grupo, project, professor, students):
     livres = df[(df["Resultado"] != "Convocado") & (df["Grupo AA"] == grupo)]
     return any(podeReceber(row, 3, project, professor, students) for _, row in livres.iterrows())
 
-def rrUtil(df, nscholarships, project, professor, students, surplus = 0):
+def rrUtil(df, nscholarships, project, professor, students, surplus = 0, vagas_af = None):
     # ALTERADO: calcula as vagas de cada categoria (mesma fórmula de antes) e chama o roundRobin para todos os
     # candidatos juntos, em vez de uma vez por grupo de cotas.
     vagas = {}
     for (key, value) in cotas.items():
         vagas[key] = int(math.ceil(nscholarships/2*value)) if key != "ampla" else 0
+    if vagas_af is not None: # NOVO (v2.2): vagas reservadas definidas no edital (Errata 05 do edital específico)
+        vagas.update({k: v for k, v in vagas_af.items() if k in cotas})
     vagas["ampla"] = nscholarships + surplus - sum(vagas.values())
     vagas_iniciais = dict(vagas) # NOVO: guarda as vagas antes do remanejamento (aba de consolidação)
     print("Bolsas por categoria: " + ", ".join(f"{k} = {v}" for k, v in vagas.items()))
@@ -254,6 +284,95 @@ def rrUtil(df, nscholarships, project, professor, students, surplus = 0):
     print(f"Nota de corte (rodada 3) = {nota_corte:.2f}, total convocados = {approvals}, total geral = {len(students)}")
     return approvals, df, (vagas_iniciais, vagas, passagem) # ALTERADO: devolve também as vagas (aba de consolidação)
 
+def rrEspecifico(df, nscholarships, project, professor, students, vagas_af):
+    # NOVO (v2.2): edital específico (PIBEX 02/2026). Aqui sobram bolsas, porque cada Programa tem no máximo
+    # nscholarships/N_SPECIFIC_PROJECTS = 10 (item 2.6); por isso a vaga da ampla nunca se esgota e, só pela classificação,
+    # candidatos da ampla podem encher um Programa antes dos cotistas, deixando vagas reservadas sem uso.
+    # 1. Classificação: cada candidato, pela ordem, recebe bolsa se cabe nos limites do Programa (10) e do orientador (4);
+    #    o cotista ocupa a vaga do seu subgrupo e, se ela estiver cheia, a da ampla (como no edital geral).
+    # 2. Reserva (item 2.1.2 e Errata 05): se um subgrupo ficou abaixo da sua cota porque o Programa do cotista encheu, o
+    #    cotista mais bem classificado que está esperando entra no lugar do candidato de menor nota que ocupa vaga da ampla no
+    #    mesmo Programa - só o necessário para completar a cota, nada além disso.
+    # 3. Se ainda faltar cotista do subgrupo, a sobra vai para os cotistas dos outros subgrupos (mesmo procedimento) e,
+    #    se não houver, fica na ampla (itens 2.4 e 2.5).
+    vagas = {g: (vagas_af[g] if g != "ampla" else 0) for g in cotas}
+    vagas["ampla"] = nscholarships - sum(vagas.values())
+    vagas_iniciais = dict(vagas)
+    print("Bolsas por categoria: " + ", ".join(f"{k} = {v}" for k, v in vagas.items()))
+    ocupadas = dict.fromkeys(cotas, 0)
+    df[["Resultado", "Vaga ocupada", "Rodada", "_motivo"]] = ["Cadastro Reserva", "", None, None]
+
+    def convoca(ix, vaga):
+        row = df.loc[ix]
+        df.loc[ix, ["Resultado", "Vaga ocupada", "_motivo"]] = ["Convocado", vaga, None]
+        ocupadas[vaga] += 1
+        project[row["CONSEPE"]] += 1
+        professor[row["Orientador do Plano de Trabalho"]] += 1
+        students.add(row["Matricula Discente"])
+
+    def desconvoca(ix, motivo):
+        row = df.loc[ix]
+        ocupadas[row["Vaga ocupada"]] -= 1
+        project[row["CONSEPE"]] -= 1
+        professor[row["Orientador do Plano de Trabalho"]] -= 1
+        students.discard(row["Matricula Discente"])
+        df.loc[ix, ["Resultado", "Vaga ocupada", "_motivo"]] = ["Cadastro Reserva", "", motivo]
+
+    for ix, row in df.iterrows(): # etapa 1: classificação
+        if row["Matricula Discente"] in students:
+            continue
+        motivo = motivoBloqueio(row, project, professor)
+        if motivo:
+            df.loc[ix, "_motivo"] = motivo
+            continue
+        vaga = escolheVaga(row["Grupo AA"], vagas, ocupadas)
+        if vaga is None:
+            df.loc[ix, "_motivo"] = "vagas"
+            continue
+        convoca(ix, vaga)
+
+    def completa(grupo, quantos):
+        # etapas 2 e 3: completa "quantos" vagas com cotistas do grupo que estão esperando, pela classificação
+        for ix, row in df.iterrows():
+            if quantos == 0:
+                break
+            if row["Grupo AA"] != grupo or df.loc[ix, "Resultado"] == "Convocado" or row["Matricula Discente"] in students:
+                continue
+            if professor[row["Orientador do Plano de Trabalho"]] >= N_PROFESSOR:
+                continue
+            if project[row["CONSEPE"]] >= nscholarships // N_SPECIFIC_PROJECTS: # Programa cheio: troca com a ampla
+                ampla = df[(df["CONSEPE"] == row["CONSEPE"]) & (df["Resultado"] == "Convocado") & (df["Vaga ocupada"] == "ampla")]
+                if ampla.empty:
+                    continue
+                desconvoca(ampla.index[-1], f"reserva:{grupo}") # o de menor classificação (df está na ordem de classificação)
+            convoca(ix, grupo)
+            df.loc[ix, "_motivo"] = "entrou_reserva" # para a justificativa
+            quantos -= 1
+        return quantos
+
+    falta = {}
+    for g in cotas:
+        if g != "ampla" and ocupadas[g] < vagas[g]:
+            falta[g] = completa(g, vagas[g] - ocupadas[g])
+    sobra = {g: k for g, k in falta.items() if k}
+    if sobra:
+        total = sum(sobra.values())
+        for g, k in sobra.items():
+            vagas[g] -= k
+        for g in sorted((g for g in cotas if g != "ampla" and g not in sobra), key=cotas.get, reverse=True):
+            antes = total
+            total = completa(g, total)
+            vagas[g] += antes - total
+        vagas["ampla"] += total
+        print(f"Remanejamento: sobra de vagas reservadas {sobra} -> outros subgrupos e ampla")
+    approvals = sum(ocupadas.values())
+    convocados = df[df["Resultado"] == "Convocado"]
+    for key in cotas:
+        print(f"Ações afirmativas {key:^9}: bolsas = {vagas[key]:3d}, vagas ocupadas = {ocupadas[key]:3d}, "
+              f"convocados do grupo = {(convocados['Grupo AA'] == key).sum():3d}/{(df['Grupo AA'] == key).sum():3d} aprovados")
+    print(f"Edital específico: {approvals} de {nscholarships} bolsas usadas; {nscholarships - approvals} cedidas ao edital geral")
+    return approvals, df, (vagas_iniciais, vagas, 1)
+
 def saveDict(data, filename):
     data = dict(sorted(data.items(), key=lambda item: item[1], reverse=True))
     df = pd.DataFrame(list(data.items()), columns=["nome", "quantidade"])
@@ -270,6 +389,42 @@ def arredonda(serie, casas):
     # como 27,9499999... e porque ele arredonda o 5 para o par. round(v, 6) remove esse resíduo antes de arredondar.
     q = Decimal(1).scaleb(-casas)
     return serie.map(lambda v: float(Decimal(repr(round(v, 6))).quantize(q, rounding=ROUND_HALF_UP)) if pd.notna(v) else v)
+
+def colunasSISTEX(df):
+    # NOVO (v2.1): encontra as colunas sem diferenciar maiúsculas/minúsculas nem espaços extras e ajusta COL_NOTA,
+    # COL_AA e COL_STATUS para os nomes exatos da planilha (os nomes das colunas não são alterados)
+    global COL_NOTA, COL_AA, COL_STATUS
+    chave = lambda nome: " ".join(str(nome).split()).lower()
+    existentes = {chave(c): c for c in df.columns}
+    achadas = {}
+    for var, nomes in NOMES_ALTERNATIVOS.items():
+        achadas[var] = next((existentes[chave(n)] for n in nomes if chave(n) in existentes), nomes[0])
+    COL_NOTA, COL_AA, COL_STATUS = achadas["COL_NOTA"], achadas["COL_AA"], achadas["COL_STATUS"]
+    for nome in ["Edital", "CONSEPE", "Tipo", "Orientador do Plano de Trabalho", "Matricula Discente", COL_NOTA]:
+        if nome not in df.columns:
+            if chave(nome) in existentes: # mesmo nome com outra grafia: usa a coluna da planilha sem alterá-la
+                df[nome] = df[existentes[chave(nome)]]
+            else:
+                print(f"ERRO: a planilha não tem a coluna obrigatória \"{nome}\"")
+                sys.exit(1)
+
+def ordens(df, indices):
+    # NOVO (v2.2): valores da coluna "Ordem" para os avisos; com os dois editais, indica de qual edital é cada um
+    dois = df["Edital"].nunique() > 1
+    return ", ".join(f"{df.loc[i, 'Ordem']}" + ((" (específico)" if "espec" in str(df.loc[i, "Edital"]).lower() else " (geral)")
+                                              if dois else "") for i in indices)
+
+def difereSISTEX(df):
+    # NOVO (v2.1): linhas em que o Status corrigido difere do status da planilha.
+    # ALTERADO (v2.2): se a planilha já separa "Cadastro reserva", compara as três situações (Habilitado, Cadastro Reserva,
+    # Não Aprovado); senão ("Habilitado"/"Não habilitado"), compara só Habilitado x não Habilitado
+    if COL_STATUS not in df.columns:
+        return pd.Series(False, index=df.index)
+    sistex = df[COL_STATUS].fillna("").astype(str).str.strip().str.lower()
+    if (sistex == "cadastro reserva").any():
+        sistex = sistex.map(lambda v: "Habilitado" if v == "habilitado" else ("Cadastro Reserva" if v == "cadastro reserva" else "Não Aprovado"))
+        return df["Status corrigido"] != sistex
+    return (df["Status corrigido"] == "Habilitado") != (sistex == "habilitado")
 
 def lerEntrada(filename):
     # NOVO: aceita a planilha .xlsx do SISTEX ou o .csv usado antes
@@ -297,7 +452,7 @@ def notasClassificacao(df):
         divergente = av3.isna() & av1.notna() & av2.notna() & (av1 != av2)
         if divergente.any():
             print(f"Atenção: {nome} diferente em Av1 e Av2, sem Av3 (usada a média) - Ordem: "
-                  f"{df.loc[divergente, 'Ordem'].tolist() if 'Ordem' in df.columns else list(df.index[divergente])}")
+                  f"{ordens(df, df.index[divergente])}") # ALTERADO (v2.2)
     for c in CLASSIFICACAO:
         df[c] = df[c].fillna(0)
     return df
@@ -309,8 +464,8 @@ def textoJustificativa(df, vagas_edital):
     conv = df[df["Resultado"] == "Convocado"]
     af_proj  = conv[conv["Vaga ocupada"] != "ampla"].groupby("CONSEPE").size()
     amp_proj = conv[conv["Vaga ocupada"] == "ampla"].groupby("CONSEPE").size()
-    af_prof  = conv[conv["Vaga ocupada"] != "ampla"].groupby("Orientador do Plano de Trabalho").size()
-    amp_prof = conv[conv["Vaga ocupada"] == "ampla"].groupby("Orientador do Plano de Trabalho").size()
+    af_prof  = conv[conv["Vaga ocupada"] != "ampla"].groupby(["Edital", "Orientador do Plano de Trabalho"]).size() # ALTERADO (v2.2): por edital
+    amp_prof = conv[conv["Vaga ocupada"] == "ampla"].groupby(["Edital", "Orientador do Plano de Trabalho"]).size()
 
     textos = []
     for _, row in df.iterrows():
@@ -318,7 +473,13 @@ def textoJustificativa(df, vagas_edital):
         if resultado == "Convocado":
             vaga = row["Vaga ocupada"]
             tipo_vaga = "ampla concorrência" if vaga == "ampla" else f"AF - {NOMES_GRUPOS[vaga]}"
-            textos.append(f"Convocado na rodada {int(row['Rodada'])} (vaga {tipo_vaga})")
+            if row["_motivo"] == "entrou_reserva": # NOVO (v2.2): edital específico, entrou para completar a reserva
+                textos.append(f"Convocado para completar as vagas reservadas ({tipo_vaga}; item 2.1.2 e Errata 05), "
+                              f"no lugar do candidato de menor nota da ampla no Programa")
+            elif "espec" in str(row["Edital"]).lower(): # NOVO (v2.2): edital específico, sem rodadas por Programa
+                textos.append(f"Convocado pela classificação, dentro do limite do Programa (vaga {tipo_vaga})")
+            else:
+                textos.append(f"Convocado na rodada {int(row['Rodada'])} (vaga {tipo_vaga})")
             continue
         if resultado.startswith("Não Aprovado"):
             texto = "Eliminado: " + resultado.replace("Não Aprovado - ", "")
@@ -331,12 +492,18 @@ def textoJustificativa(df, vagas_edital):
         for m in str(row["_motivo"]).split(","):
             if m == "orientador":
                 motivos.append(f"Orientador(a) já atingiu o limite de {N_PROFESSOR} bolsas "
-                               f"({af_prof.get(orientador, 0)} via AF, {amp_prof.get(orientador, 0)} ampla concorrência)")
+                               f"({af_prof.get((row['Edital'], orientador), 0)} via AF, "
+                               f"{amp_prof.get((row['Edital'], orientador), 0)} ampla concorrência)") # ALTERADO (v2.2): neste edital
             elif m in ("programa", "projeto", "especifico"):
                 limite = {"programa": N_PROGRAM, "projeto": N_PROJECT, "especifico": n1//N_SPECIFIC_PROJECTS}[m]
-                nome = "Programa" if m == "programa" else "Projeto"
+                nome = "Programa" if m in ("programa", "especifico") else "Projeto" # ALTERADO (v2.2)
                 motivos.append(f"{nome} já alocado com o limite de {limite} bolsas "
                                f"({af_proj.get(consepe, 0)} via AF, {amp_proj.get(consepe, 0)} ampla concorrência)")
+            elif m.startswith("reserva:"): # NOVO (v2.2): edital específico, vaga cedida para completar a reserva
+                g = m.split(":")[1]
+                motivos.append(f"Vaga do Programa cedida a cotista para completar as vagas reservadas a {NOMES_GRUPOS[g]} "
+                               f"(item 2.1.2 e Errata 05 do edital específico); Programa com o limite de "
+                               f"{n1//N_SPECIFIC_PROJECTS} bolsas ({af_proj.get(consepe, 0)} via AF, {amp_proj.get(consepe, 0)} ampla concorrência)")
             elif m == "vagas":
                 vagas = vagas_edital[row["Edital"]][1]
                 grupo = row["Grupo AA"]
@@ -371,7 +538,7 @@ def marcaEmpates(df, call1, n1, n2):
     for ix in marcados:
         df.loc[ix, "Justificativa da classificação"] += f"; {EMPATE}"
     if marcados:
-        print(f"Atenção: {len(marcados)} candidato(s) com {EMPATE} - Ordem: {sorted(df.loc[list(marcados), 'Ordem'].tolist())}")
+        print(f"Atenção: {len(marcados)} candidato(s) com {EMPATE} - Ordem: {ordens(df, sorted(marcados))}") # ALTERADO (v2.2)
     return len(marcados)
 
 def contagem(df, chaves):
@@ -405,7 +572,7 @@ def abaConsolidacao(df, vagas_edital, n_empates):
                ("Passagens da distribuição (recomeços)", ", ".join(str(v[2]) for v in vagas_edital.values())),
                ("Candidatos com empate não resolvido pelo item 10.3", n_empates)]
     if COL_STATUS in df.columns:
-        resumo.append(("Linhas com status diferente do SISTEX", int((df["Status corrigido"] != df[COL_STATUS]).sum())))
+        resumo.append(("Linhas com status diferente do SISTEX", int(difereSISTEX(df).sum()))) # ALTERADO (v2.1)
     tabelas.append(("Resumo geral", pd.DataFrame(resumo, columns=["Indicador", "Valor"])))
 
     for edital, (iniciais, finais, _) in vagas_edital.items():
@@ -422,15 +589,21 @@ def abaConsolidacao(df, vagas_edital, n_empates):
     t.loc[len(t)] = ["Total", ""] + [t[c].sum() for c in t.columns[2:]]
     tabelas.append(("Bolsas por cotista de cada subgrupo de ações afirmativas", t))
 
-    rod = conv.groupby("Rodada").size().reset_index(name="Bolsas")
-    rod["Rodada"] = rod["Rodada"].astype(int).map({1: "1 - uma por Programa/Projeto", 2: "2 - segunda bolsa para Programas"}).fillna("3 - classificação geral")
-    tabelas.append(("Bolsas por rodada", rod))
+    especifico = df["Edital"].astype(str).str.lower().str.contains("espec").all() # NOVO (v2.2): planilha do edital específico
+    if not especifico: # o edital específico não tem rodadas
+        rod = conv.groupby("Rodada").size().reset_index(name="Bolsas")
+        rod["Rodada"] = rod["Rodada"].astype(int).map({1: "1 - uma por Programa/Projeto", 2: "2 - segunda bolsa para Programas"}).fillna("3 - classificação geral")
+        tabelas.append(("Bolsas por rodada", rod))
 
     for tipo in ("Programa", "Projeto"):
         t = contagem(df[df["Tipo"] == tipo], ["CONSEPE", "Programa/Projeto/Curso"])
         t.insert(2, "Orientadores", df[df["Tipo"] == tipo].groupby("CONSEPE")["Orientador do Plano de Trabalho"].nunique().reindex(t["CONSEPE"]).values)
-        t["Limite"] = N_PROGRAM if tipo == "Programa" else N_PROJECT
-        t.loc[len(t)] = ["Total", f"{len(t)} {tipo.lower()}s", ""] + [t[c].sum() for c in t.columns[3:-1]] + [""]
+        t["Limite"] = (n1 // N_SPECIFIC_PROJECTS if especifico else N_PROGRAM) if tipo == "Programa" else N_PROJECT # ALTERADO (v2.2)
+        if especifico: # NOVO (v2.2): bolsas que o Programa não usou (cedidas ao edital geral)
+            t["Não utilizadas"] = t["Limite"] - t["Bolsas"]
+        if especifico and t.empty: # nenhum Projeto no edital específico
+            continue
+        t.loc[len(t)] = ["Total", f"{len(t)} {tipo.lower()}s", ""] + [("" if c == "Limite" else t[c].sum()) for c in t.columns[3:]]
         tabelas.append((f"Bolsas por {tipo}", t))
 
     t = contagem(df, ["Orientador do Plano de Trabalho"])
@@ -448,7 +621,7 @@ def salvarXlsx(df, aba_consolidacao, filename):
         df.to_excel(writer, index=False, sheet_name="Resultado")
         ws = writer.sheets["Resultado"]
         if COL_STATUS in df.columns:
-            alterados = (df["Status corrigido"] != df[COL_STATUS]).tolist()
+            alterados = difereSISTEX(df).tolist() # ALTERADO (v2.1)
             for r, alterado in enumerate(alterados, start=2):
                 if alterado:
                     for cell in ws[r]:
@@ -485,11 +658,25 @@ def distribui(df, callForScholarships1, n1, n2):
     vagas_edital = {} # NOVO: vagas por categoria de cada edital (justificativa e consolidação)
     if callForScholarships1 is not None: # ALTERADO: o edital específico é opcional (em 2026 só há o edital geral)
         print(callForScholarships1)
-        approvals1, df1, vagas1 = rrUtil(df1, n1, project, professor, students) # Edital PIBEX Programas Específicos (espec)
+        # ALTERADO (v2.2): reserva de 50% para ações afirmativas no edital todo (item 2.1.2), com até n1/5 = 10 bolsas por
+        # Programa (item 2.6, condição "espec" do podeReceber); as bolsas que sobrarem vão para o edital geral (item 2.7.2)
+        if n1 == VAGAS_AF_ESPECIFICO["bolsas"]:
+            vagas_af = VAGAS_AF_ESPECIFICO # Errata 05: 17 + 5 + 3 = 25 vagas reservadas
+        else:
+            vagas_af = {g: int(math.ceil(n1/2*cotas[g])) for g in cotas}
+            print(f"Atenção: a Errata 05 fixa as vagas reservadas para {VAGAS_AF_ESPECIFICO['bolsas']} bolsas; com {n1} bolsas "
+                  f"foi usada a fórmula do edital geral (50% das bolsas, 70/20/10, arredondando para cima)")
+        approvals1, df1, vagas1 = rrEspecifico(df1, n1, project, professor, students, vagas_af) # Edital PIBEX Programas Específicos
         vagas_edital[callForScholarships1] = vagas1
-    print(callForScholarships2)
-    approvals2, df2, vagas2 = rrUtil(df2, n2, project, professor, students, n1 - approvals1) # Edital PIBEX Geral
-    vagas_edital[callForScholarships2] = vagas2
+    approvals2 = 0
+    if callForScholarships2 is not None: # ALTERADO (v2.2): o edital geral também é opcional (só a planilha do específico)
+        print(callForScholarships2)
+        sobra = n1 - approvals1 if callForScholarships1 is not None else 0 # bolsas não usadas no específico (item 2.7.2)
+        # ALTERADO (v2.2): os editais são independentes - o limite por orientador é contado separadamente em cada edital;
+        # a única ligação é a soma das bolsas que sobraram no específico
+        professor = dict.fromkeys(df["Orientador do Plano de Trabalho"].unique(), 0)
+        approvals2, df2, vagas2 = rrUtil(df2, n2, project, professor, students, sobra) # Edital PIBEX Geral
+        vagas_edital[callForScholarships2] = vagas2
 
     # ALTERADO: o resultado dos editais é gravado de volta (antes era feito concat com os não aprovados)
     resultado = df[["Resultado", "Vaga ocupada", "Rodada", "_motivo"]].copy()
@@ -497,9 +684,24 @@ def distribui(df, callForScholarships1, n1, n2):
     resultado.update(df2[["Resultado", "Vaga ocupada", "Rodada", "_motivo"]])
     return resultado, vagas_edital, (approvals1, approvals2)
 
-def main(filename, n1, n2):
-    df = lerEntrada(filename)
-    colunas_originais = list(df.columns) # NOVO: as colunas originais são mantidas sem alteração de valores
+def main(filenames, n1, n2):
+    # ALTERADO (v2.2): recebe uma ou duas planilhas (edital geral e/ou específico); as linhas são juntadas e cada
+    # planilha corrigida é gravada separadamente no final
+    partes = []
+    for k, filename in enumerate(filenames):
+        parte = lerEntrada(filename)
+        parte["_arquivo"] = k
+        partes.append(parte)
+    colunas_originais = [list(p.columns[:-1]) for p in partes] # NOVO: colunas originais de cada planilha, sem alteração
+    df = pd.concat(partes, ignore_index=True)
+    colunasSISTEX(df) # NOVO (v2.1): aceita os nomes de colunas da planilha preliminar e da pós-recursos
+    if COL_STATUS in df.columns: # NOVO (v2.1): situações do recurso que não são resultado (ex.: reavaliação em andamento)
+        outras = df[COL_STATUS].fillna("(vazio)").astype(str).str.strip()
+        outras = outras[~outras.str.lower().isin(["habilitado", "não habilitado", "cadastro reserva", "não aprovado"])]
+        for situacao, qtd in outras.value_counts().items():
+            print(f"Atenção: {qtd} pedido(s) com status \"{situacao}\" no SISTEX (contado como não Habilitado na comparação; "
+                  f"se a avaliação ainda não terminou, a nota pode mudar). "
+                  f"Ordem: {ordens(df, outras[outras == situacao].index)}") # ALTERADO (v2.2)
 
     df = notasClassificacao(df) # NOVO: notas de corte e desempate em colunas internas
     df["Grupo AA"] = df[COL_AA].map(grupoAA) if COL_AA in df.columns else df["Ação Afirmativa"].map(grupoAA) # NOVO
@@ -533,50 +735,69 @@ def main(filename, n1, n2):
     mask_call1 = df["Edital"] == callForScholarships1
 
     # NOVO: Programas com edital específico não concorrem no edital geral (item 2.1.1)
-    mask_esp = ~mask_call1 & df["CONSEPE"].isin(PROGRAMAS_EDITAL_ESPECIFICO) & ~mask_notapproved
+    programas_esp = set(PROGRAMAS_EDITAL_ESPECIFICO) | set(df.loc[mask_call1, "CONSEPE"]) # ALTERADO (v2.2)
+    mask_esp = ~mask_call1 & df["CONSEPE"].isin(programas_esp) & ~mask_notapproved
     df.loc[mask_esp, "Resultado"] = "Não Aprovado - Programa com edital específico"
 
     # ALTERADO: a distribuição dos dois editais foi movida para a função distribui (reutilizada no teste de empates)
     resultado, vagas_edital, (approvals1, approvals2) = distribui(df, callForScholarships1, n1, n2)
     df.update(resultado)
+    df.loc[df["Edital"] == callForScholarships1, "Rodada"] = None # NOVO (v2.2): o edital específico não tem rodadas
     print(f"Total de aprovados: {approvals1} + {approvals2} = {approvals1+approvals2}")
 
     # NOVO: "Status corrigido" (Habilitado = recebeu bolsa) e justificativa; a coluna do SISTEX não é alterada
-    df["Status corrigido"] = df["Resultado"].map(lambda r: "Habilitado" if r == "Convocado" else "Não Habilitado")
+    # ALTERADO (v2.2): Habilitado (recebeu bolsa), Cadastro Reserva (aprovado: Nota Final >= 7,0 e Plano >= 28, sem bolsa)
+    # ou Não Aprovado (eliminado)
+    df["Status corrigido"] = df["Resultado"].map(lambda r: "Habilitado" if r == "Convocado" else
+                                                 ("Cadastro Reserva" if r == "Cadastro Reserva" else "Não Aprovado"))
     df["Justificativa da classificação"] = textoJustificativa(df, vagas_edital)
-    n_empates = marcaEmpates(df, callForScholarships1, n1, n2)
-    aba_consolidacao = abaConsolidacao(df, vagas_edital, n_empates) # NOVO
+    marcaEmpates(df, callForScholarships1, n1, n2)
 
-    # ALTERADO: ordenação da saída - edital específico primeiro, depois Habilitados, Cadastro Reserva e Não Aprovados,
-    # cada bloco pela classificação (nota e desempates). A coluna "Ordem" do SISTEX é mantida como está.
-    df["_edital"] = (df["Edital"] != callForScholarships1).astype(int)
+    # ALTERADO: ordenação da saída - Habilitados, Cadastro Reserva e Não Aprovados, cada bloco pela classificação
+    # (nota e desempates). A coluna "Ordem" do SISTEX é mantida como está.
     df["_situacao"] = df["Resultado"].map(lambda r: 0 if r == "Convocado" else (1 if r == "Cadastro Reserva" else 2))
-    df = df.sort_values(by=["_edital", "_situacao"] + CLASSIFICACAO, ascending=[True, True, False, False, False, False],
+    df = df.sort_values(by=["_situacao"] + CLASSIFICACAO, ascending=[True, False, False, False, False],
                         kind="stable").reset_index(drop=True)
-
-    # NOVO: colunas originais sem alteração + "Status corrigido" ao lado do status do SISTEX + 3 colunas no fim
+    df["_vaga"] = df["Vaga ocupada"] # categoria interna (a coluna "Vaga ocupada" recebe o texto por extenso)
     df["Vaga ocupada"] = df["Vaga ocupada"].map(lambda v: "" if v == "" else ("ampla concorrência" if v == "ampla" else f"AF - {NOMES_GRUPOS[v]}"))
-    colunas = list(colunas_originais)
-    colunas.insert(colunas.index(COL_STATUS) + 1 if COL_STATUS in colunas else len(colunas), "Status corrigido")
-    df = df[colunas + ["Vaga ocupada", "Rodada", "Justificativa da classificação"]]
 
-    salvarXlsx(df, aba_consolidacao, "resultado_preliminar_corrigido.xlsx")
-    df.to_csv("resultado.csv", sep=";", index=False, decimal=",") # ALTERADO: decimal="," substitui o .replace(".", ",") que não funcionava
+    # ALTERADO (v2.2): uma planilha corrigida por edital, cada uma com as colunas originais da planilha de onde veio
+    sobra = n1 - approvals1 if callForScholarships1 is not None else 0
+    for edital in [e for e in (callForScholarships1, next((e for e in calls if e != callForScholarships1), None)) if e is not None]:
+        parte = df[df["Edital"] == edital].copy()
+        especifico = edital == callForScholarships1
+        empates = int(parte["Justificativa da classificação"].str.contains(EMPATE, regex=False).sum())
+        aba = abaConsolidacao(parte.assign(**{"Vaga ocupada": parte["_vaga"]}), {edital: vagas_edital[edital]}, empates)
+        titulo, resumo = aba[0]
+        if especifico:
+            resumo.loc[len(resumo)] = ["Bolsas do edital específico", n1]
+            resumo.loc[len(resumo)] = ["Bolsas não utilizadas, cedidas ao edital geral (item 2.7.2)", sobra]
+        else:
+            resumo.loc[len(resumo)] = ["Bolsas do edital geral", n2]
+            resumo.loc[len(resumo)] = ["Bolsas cedidas pelo edital específico", sobra]
+        colunas = list(colunas_originais[int(parte["_arquivo"].iloc[0])])
+        colunas.insert(colunas.index(COL_STATUS) + 1 if COL_STATUS in colunas else len(colunas), "Status corrigido")
+        parte = parte[colunas + ["Vaga ocupada", "Rodada", "Justificativa da classificação"]]
+        nome = "resultado_edital_especifico_corrigido" if especifico else "resultado_edital_geral_corrigido"
+        salvarXlsx(parte, aba, nome + ".xlsx")
+        parte.to_csv(nome + ".csv", sep=";", index=False, decimal=",") # ALTERADO: decimal="," (antes o .replace não funcionava)
+        print(f"{edital}: {nome}.xlsx gravado" + (f" - linhas com status diferente do SISTEX: {difereSISTEX(parte).sum()}"
+                                                   if COL_STATUS in parte.columns else ""))
     habilitados = df[df["Status corrigido"] == "Habilitado"] # ALTERADO: contagens a partir do resultado final
     saveDict(habilitados["CONSEPE"].value_counts().to_dict(), "projetos")
     saveDict(habilitados["Orientador do Plano de Trabalho"].value_counts().to_dict(), "professores")
-    if COL_STATUS in df.columns:
-        print(f"Linhas com status diferente do SISTEX: {(df['Status corrigido'] != df[COL_STATUS]).sum()}")
 
-# ALTERADO: aceita "arquivo n1 n2" (como antes) ou "arquivo n2" (apenas edital geral)
+# ALTERADO (v2.2): "arquivo(s) n1 n2" - uma ou duas planilhas (geral e/ou específico, em qualquer ordem),
+# ou "arquivo n2" (apenas edital geral, como antes)
+arquivos = [a for a in sys.argv[1:] if a.lower().endswith((".xlsx", ".xls", ".csv"))]
+numeros = [a for a in sys.argv[1:] if a not in arquivos]
 try:
-    if len(sys.argv) == 3:
-        n1, n2 = 0, int(sys.argv[2])
-    else:
-        n1 = int(sys.argv[2])
-        n2 = int(sys.argv[3])
-except (ValueError, IndexError):
-    print("Uso: python3 roundrobin.py <arquivo .csv ou .xlsx> n1 n2  (n1 = bolsas do edital específico, n2 = bolsas do edital geral)")
+    if not arquivos or len(arquivos) > 2 or len(numeros) not in (1, 2):
+        raise ValueError
+    n1, n2 = (0, int(numeros[0])) if len(numeros) == 1 else (int(numeros[0]), int(numeros[1]))
+except ValueError:
+    print("Uso: python3 roundrobin.py <planilha(s) .xlsx ou .csv> n1 n2  (n1 = bolsas do edital específico, n2 = bolsas do edital geral)\n"
+          "exemplo: python3 roundrobin.py geral.xlsx especifico.xlsx 50 320")
     sys.exit(1)
 
-main(sys.argv[1], n1, n2)
+main(arquivos, n1, n2)
